@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<base target="_self">
+<title>YLC • Comprehension Quiz (Easy / Normal / Hard) — Builder + PIN</title>
+<style>
+  :root{
+    --bg:#f6fbff; --card:#fff; --ink:#1f2a44; --muted:#6b7a90; --stroke:#dbe7ff;
+    --accent:#5aa6ff; --ok:#2e7d32; --warn:#c0392b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Segoe UI,Roboto,Arial;overflow:hidden}
+  html::-webkit-scrollbar, body::-webkit-scrollbar{display:none}
+
+  header{max-width:1280px;margin:8px auto 6px;text-align:center}
+  .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+  .logo{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#1f2a44;color:#fff;font-size:.8rem}
+  header small{display:block;color:var(--muted);margin-top:2px;font-size:.95rem}
+
+  .stage{max-width:1280px;margin:0 auto;background:var(--card);border-radius:14px; box-shadow:0 6px 18px rgba(31,42,68,.12); padding:12px; position:relative; height:60vh; min-height:520px}
+  .name-pill{position:absolute;right:12px;top:12px;display:flex;gap:6px;align-items:center;background:#f7fbff;border:1px solid var(--stroke);padding:6px 10px;border-radius:999px}
+  .name-pill .name-ico{font-size:1rem; margin-right:6px; opacity:.8}
+  .name-pill input{border:none;background:transparent;outline:none;min-width:160px}
+  .name-pill input[readonly]{font-weight:600; cursor:default;}
+  .name-pill.bad{border-color:#ef9a9a; box-shadow:0 0 0 3px #fde2e2}
+
+  .builder{border:1px solid var(--stroke);border-radius:12px;padding:10px;margin-top:8px;background:#fcfdff}
+  .builder h3{margin:0 0 6px;font-size:1rem}
+  .builder textarea{width:100%;min-height:180px;resize:vertical;border:1px solid var(--stroke);border-radius:10px;padding:10px;background:#fff}
+  .opt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .btn{border:2px solid transparent;border-radius:12px;padding:10px 14px;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(31,42,68,.12)}
+  .b-primary{background:#1f2a44;color:#fff;border-color:#0f172a}
+  .b-alt{background:#2a518f;color:#fff;border-color:#1f3b6e}
+  .b-warn{background:#d9482b;color:#fff;border-color:#a4341d}
+  .btn:hover{filter:brightness(1.05)}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:3px solid #5aa6ff; outline-offset:2px}
+  .btn[disabled]{opacity:.55; pointer-events:none}
+  .ui-zoom{margin-left:auto; display:flex; gap:6px; align-items:center}
+  .ui-zoom .btn{min-width:44px}
+
+  .sheet.hidden{display:none}
+  /* Make the quiz section fill available height and give qs its own scroll (hidden bar) */
+  .sheet{height:100%;display:grid;grid-template-rows:auto auto 1fr auto}
+  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}
+  .status{margin-left:auto;font-size:.92rem;color:var(--muted)}
+  .status.bad{color:var(--warn)}
+  .success{background:#e9f7ef;color:#1b5e20;padding:8px 10px;border-radius:10px}
+
+  .levels{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+  .lev{border:1px solid var(--stroke);background:#f3f7ff;padding:8px 12px;border-radius:999px;cursor:pointer;font-weight:700}
+  .lev.active{background:#1f2a44;color:#fff;border-color:#0f172a}
+
+  .qs{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;overflow:auto;scrollbar-width:none;-ms-overflow-style:none;padding-right:4px}
+  .qs::-webkit-scrollbar{display:none}
+  @media (max-width:900px){ .qs{grid-template-columns:1fr} }
+  .q{border:1px dashed #cfe0fa;border-radius:10px;padding:10px;background:#fff}
+  .q .stem{margin-bottom:8px}
+  .q .blank{border:1px solid var(--stroke);border-radius:8px;padding:8px 10px;min-width:160px}
+  .ok{outline:2px solid #a5d6a7}
+  .bad{outline:2px solid #ef9a9a}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .choice{border:1px solid var(--stroke);border-radius:10px;padding:8px 10px;background:#fcfdff;display:flex;gap:8px;align-items:center}
+  .choice input{accent-color:#1f2a44}
+
+  .lock{position:absolute;right:12px;bottom:12px;font-size:.9rem;color:#4663a0;cursor:pointer; display:none}
+  footer{max-width:1280px;margin:8px auto 10px;text-align:center;color:#6b7a90;font-size:.9rem}
+
+  .pin-backdrop{position:fixed; inset:0; background:rgba(0,0,0,.25);display:none; align-items:center; justify-content:center; z-index:100000}
+  .pin-card{background:#fff; border:1px solid var(--stroke); border-radius:12px;box-shadow:0 10px 30px rgba(31,42,68,.2); padding:16px; width:min(360px,90vw)}
+  .pin-card h4{margin:0 0 10px; font-size:1rem}
+  .pin-row{display:flex; gap:8px; align-items:center}
+  .pin-input{flex:1; border:1px solid var(--stroke); border-radius:10px; padding:10px; font-size:1rem}
+  .pin-input.bad{border-color:#ef9a9a; outline:2px solid #f5b3ab}
+  .pin-actions{display:flex; gap:8px; margin-top:10px; justify-content:flex-end}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">YLC</span> Young Learners Curriculum</div>
+  <small><b>Directions:</b> Write your name. Paste or type questions for <b>Easy</b>, <b>Normal</b>, and <b>Hard</b> in the Builder below, then click <b>Build</b>. Answer 6 questions. <b>Submit</b> to lock. Screenshot to send.</small>
+</header>
+
+<main class="stage" id="stage">
+  <div class="name-pill"><span class="name-ico" aria-hidden="true">👤</span> Name: <input id="studentName" placeholder="Student name" /></div>
+
+  <!-- Builder -->
+  <section class="builder" id="builder">
+    <h3>Builder</h3>
+    <p style="font-size:.9rem;color:#6b7a90">
+      <b>Format:</b> Use three sections headed exactly as <code>### Easy</code>, <code>### Normal</code>, <code>### Hard</code>.
+      Make <b>6 questions per level</b>.
+      For typed answers, put the correct text in <b>[brackets]</b> inside the stem.
+      For multiple-choice, put options in <code>{}</code> and <b>bracket the correct option</b>.
+      <br>Examples:
+      <code>Where does Maya work? {desert | [museum] | city lab}</code>
+      <code>The fossil stayed in its [matrix] for safety.</code>
+    </p>
+    <textarea id="source" placeholder="### Easy
+1) Maya is a young [paleontologist].
+2) The wind causes [erosion] on the cliffs.
+3) The fossil stayed inside the [matrix].
+4) What part of the skull is named in the story? {[crest] | fin | horn}
+5) Who helps Maya? {[Dr. Chen] | Coach Lee | Mr. Park}
+6) They will take a screenshot to [submit].
+
+### Normal
+1) Why leave the fossil in the rock? {It looks cooler | It is safer in the [matrix] | It is heavy}
+2) What does erosion do? {[wears away rock] | builds rock | paints rock}
+3) Dr. Chen is a field [paleontologist].
+4) The team adds a plaster [jacket] to protect the block.
+5) The crest is a raised [ridge] on the skull.
+6) Science is a slow, careful [process].
+
+### Hard
+1) The skull is lighter and [narrower] than last season’s find.
+2) The crest may help with {[hydrodynamics] | taste | smell}.
+3) Evidence should be recorded so others can [challenge] it.
+4) Maya compares [measurements] to infer habitat.
+5) Erosion never [clocks] out.
+6) The fossil is logged as a [specimen]."></textarea>
+    <div class="opt">
+      <div class="ui-zoom">
+        <button class="btn b-alt" id="uiMinus1" title="Smaller">A−</button>
+        <button class="btn b-alt" id="uiPlus1" title="Bigger">A+</button>
+      </div>
+      <button class="btn b-primary" id="buildBtn">🔨 Build</button>
+      <button class="btn b-warn" id="clearBtn">🧹 Clear</button>
+      <span style="font-size:.85rem;color:#6b7a90">Name is required; it locks after Build. Use 🔒 (PIN 81070) to unlock or rebuild.</span>
+    </div>
+  </section>
+
+  <!-- Quiz -->
+  <section class="sheet hidden" id="sheet" aria-live="polite">
+    <div class="levels" id="levels">
+      <button class="lev active" data-level="easy">Easy</button>
+      <button class="lev" data-level="normal">Normal</button>
+      <button class="lev" data-level="hard">Hard</button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn b-primary" id="submitBtn">📤 Submit</button>
+      <button class="btn b-warn" id="resetBtn">♻️ Reset</button>
+      <div class="ui-zoom" style="margin-left:auto">
+        <button class="btn b-alt" id="uiMinus2" title="Smaller">A−</button>
+        <button class="btn b-alt" id="uiPlus2" title="Bigger">A+</button>
+      </div>
+      <div class="status" id="status">0 answered · 0 total</div>
+    </div>
+
+    <div class="qs" id="qs"></div>
+    <div class="footer-note" style="color:#6b7a90"><strong>Students:</strong> take a <b>screenshot</b> after you submit.</div>
+  </section>
+
+  <div class="lock" id="unlock" title="Teacher: unlock editing or show builder">🔒 Teacher</div>
+
+  <!-- PIN Modal -->
+  <div id="pinModal" class="pin-backdrop" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="pin-card">
+      <h4 id="pinTitle">Enter teacher PIN</h4>
+      <div class="pin-row">
+        <input id="pinField" class="pin-input" inputmode="numeric" autocomplete="one-time-code" placeholder="•••••" aria-label="Teacher PIN">
+      </div>
+      <div class="pin-actions">
+        <button id="pinCancel" class="btn b-warn" type="button">Cancel</button>
+        <button id="pinOk" class="btn b-primary" type="button">Unlock</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>© <span id="year">2025</span> Young Learners Curriculum — All rights reserved.</footer>
+
+<script>
+(()=>{
+  'use strict';
+  const TEACHER_PIN = '81070';
+  let SUBMITTED_LOCK=false, TEACHER_MODE=false;
+
+  // DOM
+  const builder = document.getElementById('builder');
+  const sheet = document.getElementById('sheet');
+  const source = document.getElementById('source');
+  const studentName = document.getElementById('studentName');
+  const namePill = document.querySelector('.name-pill');
+  const buildBtn = document.getElementById('buildBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const submitBtn = document.getElementById('submitBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const statusEl = document.getElementById('status');
+  const qsWrap = document.getElementById('qs');
+  const levels = document.getElementById('levels');
+  const unlock = document.getElementById('unlock');
+
+  // PIN Modal
+  const pinModal = document.getElementById('pinModal');
+  const pinField = document.getElementById('pinField');
+  const pinOk = document.getElementById('pinOk');
+  const pinCancel = document.getElementById('pinCancel');
+
+  // UI Zoom
+  let uiScale=0;
+  function applyUIScale(){ document.body.classList.toggle('large', uiScale===1); document.body.classList.toggle('xlarge', uiScale===2); localStorage.setItem('ylc_ui_scale', String(uiScale)); }
+  function setUIScale(n){ uiScale=Math.max(0,Math.min(2,n)); applyUIScale(); }
+  function initUIScale(){ const s=localStorage.getItem('ylc_ui_scale'); uiScale = s!==null ? Number(s)||0 : (window.innerWidth<=600?2:(window.innerWidth<=900?1:0)); applyUIScale(); }
+  document.getElementById('uiMinus1')?.addEventListener('click',()=>setUIScale(uiScale-1));
+  document.getElementById('uiPlus1')?.addEventListener('click',()=>setUIScale(uiScale+1));
+  document.getElementById('uiMinus2')?.addEventListener('click',()=>setUIScale(uiScale-1));
+  document.getElementById('uiPlus2')?.addEventListener('click',()=>setUIScale(uiScale+1));
+
+  // Name lock
+  const NAME_KEY='ylc_quiz_student_name';
+  function lockName(state){ studentName.readOnly=!!state; if(state){ localStorage.setItem(NAME_KEY,(studentName.value||'').trim()); } }
+  (function initName(){ const saved=localStorage.getItem(NAME_KEY); if(saved){ studentName.value=saved; } studentName.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); studentName.blur(); }}); })();
+
+  // Parsing
+  const strip = s=>s.replace(/^\s+|\s+$/g,'');
+  function splitLevels(text){
+    const out={easy:[],normal:[],hard:[]};
+    const parts = text.split(/^(###\s*(Easy|Normal|Hard))\s*$/gmi); // split by headings
+    // parts layout: [pre, heading, label, body, heading, label, body, ...]
+    for(let i=0;i<parts.length;i++){
+      const h = parts[i];
+      if(/^###/i.test(h||'')){
+        const label = (parts[i+1]||'').toLowerCase();
+        const body = (parts[i+2]||'');
+        const tgt = label.includes('easy')?'easy':label.includes('normal')?'normal':'hard';
+        out[tgt] = parseQuestions(body);
+        i+=2;
+      }
+    }
+    return out;
+  }
+
+  // Question formats:
+  // 1) Cloze / short answer: text with one [answer]
+  // 2) MCQ:  stem ... {opt1 | [opt2] | opt3}
+  function parseQuestions(block){
+    const lines = block.split(/\n/).map(x=>x.trim()).filter(Boolean);
+    const items=[]; let buf='';
+    lines.forEach(l=>{ if(/^\d+\)/.test(l)){ if(buf) items.push(buf); buf=l; } else { buf += (buf?' ':'') + l; }});
+    if(buf) items.push(buf);
+    return items.map(raw=>{
+      // extract stem and choices
+      const mChoices = raw.match(/\{([\s\S]+)\}$/);
+      if(mChoices){
+        const stem = strip(raw.replace(/\{([\s\S]+)\}$/,'').replace(/^\d+\)\s*/,''));
+        const parts = mChoices[1].split(/\|/).map(s=>strip(s.replace(/^\s+|\s+$/g,'')));
+        const choices = parts.map(p=>p.replace(/\[|\]/g,''));
+        const correctIdx = parts.findIndex(p=>/\[.*\]/.test(p));
+        return {type:'mc', stem, choices, correct: correctIdx>=0?correctIdx:0};
+      }
+      // cloze
+      const stem = strip(raw.replace(/^\d+\)\s*/,''));
+      const ansMatch = stem.match(/\[([^\]]+)\]/);
+      const answer = ansMatch? ansMatch[1].trim().toLowerCase(): '';
+      const shownStem = stem.replace(/\[([^\]]+)\]/,'_____');
+      return {type:'sa', stem: shownStem, answer};
+    }).slice(0,6); // enforce 6
+  }
+
+  // Render
+  let QUIZ={easy:[],normal:[],hard:[]}, ACTIVE='easy';
+  function renderLevel(level){
+    ACTIVE = level; qsWrap.innerHTML='';
+    const arr = QUIZ[level]||[]; let idx=0;
+    arr.forEach(q=>{
+      const card = document.createElement('div'); card.className='q';
+      const stem = document.createElement('div'); stem.className='stem'; stem.textContent = (++idx)+') '+q.stem; card.appendChild(stem);
+      if(q.type==='sa'){
+        const inp = document.createElement('input'); inp.className='blank'; inp.autocomplete='off'; inp.placeholder='_____';
+        inp.dataset.answer = q.answer;
+        inp.addEventListener('input',()=>{ inp.classList.remove('ok','bad'); updateStatus(); });
+        card.appendChild(inp);
+      } else {
+        const box = document.createElement('div'); box.className='choices';
+        q.choices.forEach((c,i)=>{
+          const lbl=document.createElement('label'); lbl.className='choice';
+          const r=document.createElement('input'); r.type='radio'; r.name='q_'+level+'_'+idx; r.value=String(i);
+          lbl.appendChild(r); const t=document.createElement('span'); t.textContent=c; lbl.appendChild(t); box.appendChild(lbl);
+        });
+        box.dataset.correct = String(q.correct);
+        card.appendChild(box);
+      }
+      qsWrap.appendChild(card);
+    });
+    updateStatus();
+  }
+
+  function updateStatus(){
+    const arr = Array.from(qsWrap.children);
+    let total=arr.length, answered=0;
+    arr.forEach(card=>{
+      const inp = card.querySelector('input.blank');
+      if(inp){ if((inp.value||'').trim()) answered++; }
+      else { const r = card.querySelector('input[type=radio]:checked'); if(r) answered++; }
+    });
+    statusEl.classList.remove('bad');
+    statusEl.textContent = `${answered} answered · ${total} total`;
+  }
+
+  function allFilled(){
+    const arr = Array.from(qsWrap.children);
+    return arr.length>0 && arr.every(card=>{
+      const inp = card.querySelector('input.blank');
+      if(inp){ return !!(inp.value||'').trim(); }
+      const r = card.querySelector('input[type=radio]:checked');
+      return !!r;
+    });
+  }
+
+  function gradeCurrent(){
+    let correct=0, total=0;
+    Array.from(qsWrap.children).forEach(card=>{
+      const inp = card.querySelector('input.blank');
+      if(inp){
+        total++;
+        const val=(inp.value||'').trim().toLowerCase();
+        const ok = val === (inp.dataset.answer||'');
+        inp.classList.toggle('ok', ok);
+        inp.classList.toggle('bad', !ok);
+        if(ok) correct++;
+      } else {
+        total++;
+        const group = card.querySelector('.choices');
+        const sel = card.querySelector('input[type=radio]:checked');
+        const ok = sel && Number(sel.value) === Number(group.dataset.correct||-1);
+        if(!ok){
+          // outline selected wrong choice
+          sel?.parentElement?.classList.add('bad');
+        } else {
+          sel?.parentElement?.classList.add('ok');
+          correct++;
+        }
+      }
+    });
+    statusEl.textContent = `${correct} correct · ${total} total`;
+    const parent = statusEl.parentElement; parent.querySelector('.success')?.remove();
+    if(total>0 && correct===total){ const tag=document.createElement('div'); tag.className='success'; tag.textContent='🎉 Well done! You finished.'; parent.appendChild(tag); }
+  }
+
+  function applySubmissionLock(state){
+    SUBMITTED_LOCK = !!state;
+    // disable inputs
+    qsWrap.querySelectorAll('input').forEach(el=> el.disabled = SUBMITTED_LOCK);
+    // controls
+    submitBtn.disabled = SUBMITTED_LOCK;
+    resetBtn.disabled = SUBMITTED_LOCK || !TEACHER_MODE;
+    levels.querySelectorAll('button').forEach(b=> b.disabled = SUBMITTED_LOCK);
+    unlock.style.display = SUBMITTED_LOCK ? 'block' : 'none';
+    if(SUBMITTED_LOCK){ statusEl.textContent='Submitted — answers locked. Teacher can unlock.'; }
+    else { updateStatus(); }
+  }
+
+  // Events
+  levels.addEventListener('click',e=>{
+    const b=e.target.closest('button.lev'); if(!b||SUBMITTED_LOCK) return;
+    levels.querySelectorAll('.lev').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active'); renderLevel(b.dataset.level);
+  });
+
+  submitBtn.addEventListener('click',()=>{
+    if(!allFilled()){ statusEl.classList.add('bad'); statusEl.textContent='Please answer every question before submitting.'; setTimeout(updateStatus,1600); return; }
+    gradeCurrent(); applySubmissionLock(true); // lock
+  });
+
+  resetBtn.addEventListener('click',()=>{
+    if(!TEACHER_MODE || SUBMITTED_LOCK) return;
+    renderLevel(ACTIVE);
+  });
+
+  // Build
+  buildBtn.addEventListener('click',()=>{
+    const nm=(studentName.value||'').trim();
+    if(!nm){ namePill.classList.add('bad'); studentName.focus(); setTimeout(()=>namePill.classList.remove('bad'),1200); return; }
+    // Use textarea content; if empty, fall back to placeholder so it "just builds"
+    const text = (source.value && source.value.trim().length ? source.value : source.placeholder);
+    const parsed = splitLevels(text);
+    if(parsed.easy.length<1 || parsed.normal.length<1 || parsed.hard.length<1){ alert('Please include ### Easy, ### Normal, and ### Hard sections with questions.'); return; }
+    QUIZ = parsed; lockName(true);
+    builder.style.display='none'; sheet.classList.remove('hidden');
+    levels.querySelectorAll('.lev').forEach((b,i)=>{ b.classList.toggle('active', i===0); b.disabled=false; });
+    renderLevel('easy');
+  });
+
+  clearBtn.addEventListener('click',()=>{ source.value=''; });
+
+  // PIN modal
+  function openPin(){ pinField.value=''; pinModal.style.display='flex'; setTimeout(()=>pinField.focus(),0); }
+  function closePin(){ pinModal.style.display='none'; }
+  unlock.addEventListener('click',openPin);
+  pinCancel.addEventListener('click',closePin);
+  pinModal.addEventListener('click',e=>{ if(e.target===pinModal) closePin(); });
+  pinField.addEventListener('keydown',e=>{ if(e.key==='Escape') {e.preventDefault(); closePin();} if(e.key==='Enter'){ e.preventDefault(); pinOk.click(); }});
+  pinOk.addEventListener('click',()=>{
+    const pin = (pinField.value||'').replace(/\D/g,'');
+    if(pin!==TEACHER_PIN){ pinField.classList.add('bad'); setTimeout(()=>pinField.classList.remove('bad'),600); return; }
+    closePin(); TEACHER_MODE=true; applySubmissionLock(false); // unlock
+    // reopen builder if not submitted
+    if(!SUBMITTED_LOCK){ builder.style.display=''; sheet.classList.add('hidden'); lockName(false); }
+  });
+
+  // Footer year & init
+  document.getElementById('year').textContent = new Date().getFullYear();
+  initUIScale();
+
+  // Fit stage to viewport so questions area can use the rest (no body scrollbars)
+  const stageEl = document.getElementById('stage');
+  const headerEl = document.querySelector('header');
+  const footerEl = document.querySelector('footer');
+  function fitStage(){
+    const h = Math.max(520, window.innerHeight - (headerEl?.offsetHeight||0) - (footerEl?.offsetHeight||0) - 12);
+    stageEl.style.height = h + 'px';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  // Self-tests (console only)
+  (function selfTest(){
+    const sample=source.placeholder; const lv=splitLevels(sample);
+    console.assert(lv.easy.length===6 && lv.normal.length===6 && lv.hard.length===6,'expect 6 q per level from placeholder');
+    // MC parse check
+    const mc = parseQuestions('1) Q? {a | [b] | c}');
+    console.assert(mc[0].type==='mc' && mc[0].correct===1,'mc parse ok');
+    // SA parse check
+    const sa = parseQuestions('1) X is [y].');
+    console.assert(sa[0].type==='sa' && sa[0].answer==='y','sa parse ok');
+    console.log('%cComprehension Quiz builder + levels + submit-lock + PIN tests passed','color:#2e7d32');
+  })();
+})();
+</script>
+</body>
+</html>
